@@ -33,8 +33,10 @@ jobs:
       - name: Validate Gradle configuration & run unit tests
         run: gradle testDebugUnitTest --no-daemon
 
-      - name: Build Debug APK (no release signing required)
-        run: gradle assembleDebug --no-daemon
+      - name: Build & verify Debug APK (no release signing required)
+        run: |
+          gradle clean assembleDebug --no-daemon
+          test -s app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare temporary release signing keystore if secrets are configured
         if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
@@ -42,10 +44,16 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release-ci.jks
           printf "storeFile=release-ci.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > keystore.properties
 
-      - name: Build Release APK & Android App Bundle (AAB)
+      - name: Build & verify Signed Release APK and AAB
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
         run: |
-          gradle assembleRelease --no-daemon
-          gradle bundleRelease --no-daemon
+          gradle assembleRelease bundleRelease --no-daemon
+          test -s app/build/outputs/apk/release/app-release.apk
+          test -s app/build/outputs/bundle/release/app-release.aab
+
+      - name: Build Unsigned Release APK (signing secrets not configured)
+        if: env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == ''
+        run: gradle assembleRelease --no-daemon
 
       - name: Clean up temporary release signing files
         if: always()
@@ -59,8 +67,8 @@ jobs:
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
-      - name: Upload AAB Artifacts
-        if: success()
+      - name: Upload AAB Artifacts (signed builds)
+        if: success() && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
           name: android-aab-artifacts
