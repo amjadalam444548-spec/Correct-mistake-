@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Correct Mistake</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; height: 100vh; display: flex; flex-direction: column; }
+  header { background: #14532d; color: #ffffff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 16px; font-weight: 700; }
+  .sub { font-size: 11px; color: #bbf7d0; }
+  main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .card.err { background: #fef2f2; border-color: #dc2626; }
+  .card.ok { background: #f0fdf4; border-color: #16a34a; }
+  .card h2 { font-size: 14px; font-weight: 700; color: #14532d; }
+  .card p { font-size: 12px; color: #475569; line-height: 1.45; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f0fdf4; color: #14532d; }
+  .badge.red { background: #fef2f2; color: #dc2626; }
+  .badge.amber { background: #fffbeb; color: #d97706; }
+  .btn { background: #14532d; color: #ffffff; border: none; border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 600; cursor: pointer; width: 100%; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.outline { background: #ffffff; color: #14532d; border: 1px solid #14532d; }
+  .btn.danger { background: #ffffff; color: #dc2626; border: 1px solid #dc2626; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .repo-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; cursor: pointer; background: #f8fafc; }
+  .repo-item.active { border-color: #16a34a; background: #f0fdf4; }
+  .progress-wrap { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: #16a34a; transition: width 0.15s; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .chip { border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .chip.active { background: #14532d; color: #ffffff; border-color: #14532d; }
+  .code-old { background: #fef2f2; color: #dc2626; font-family: monospace; font-size: 11px; padding: 8px; border-radius: 8px; overflow-x: auto; }
+  .code-new { background: #f0fdf4; color: #14532d; font-family: monospace; font-size: 11px; padding: 8px; border-radius: 8px; overflow-x: auto; }
+  input[type="text"], input[type="password"] { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  nav { background: #ffffff; border-top: 1px solid #e2e8f0; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; }
+  nav button { background: none; border: none; padding: 8px 2px; font-size: 11px; font-weight: 600; color: #64748b; border-radius: 8px; cursor: pointer; }
+  nav button.active { color: #14532d; background: #f0fdf4; }
+  .screen { display: none; flex-direction: column; gap: 12px; }
+  .screen.active { display: flex; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Correct Mistake</h1>
+      <div class="sub" id="hdr-repo">personal/correct-mistake-android (main)</div>
+    </div>
+    <span id="screen-label" style="font-size:11px;background:#166534;padding:4px 8px;border-radius:8px;font-weight:600;">Dashboard</span>
+  </header>
+
+  <main>
+    <section id="screen-Dashboard" class="screen active" data-screen="Dashboard">
+      <div class="card">
+        <div class="row">
+          <h2>GitHub Connection</h2>
+          <span id="gh-badge" class="badge">Connected</span>
+        </div>
+        <p id="gh-desc">Secure Backend OAuth Active (Token stored server-side only).</p>
+        <button id="gh-toggle-btn" class="btn danger">Disconnect GitHub</button>
+      </div>
+      <div class="card">
+        <h2>Repository Selector</h2>
+        <div id="repo-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <div class="card">
+        <h2>Maintenance Tools &amp; Signing</h2>
+        <div class="grid2">
+          <button class="btn outline" data-goto="CheckFiles">1. Check All Files</button>
+          <button class="btn outline" data-goto="SelectMistakes">2. Select Mistakes</button>
+          <button class="btn outline" data-goto="CorrectUpdate">3. Correct &amp; Update</button>
+          <button class="btn outline" data-goto="VerifyConfirm">4. Verify &amp; Build</button>
+        </div>
+        <button class="btn" data-goto="SecretsManager">5. GitHub Signing Secrets &amp; Base64</button>
+      </div>
+      <div class="card">
+        <h2>Scan &amp; Audit History</h2>
+        <div id="history-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <section id="screen-CheckFiles" class="screen" data-screen="CheckFiles">
+      <div class="card">
+        <h2>Tool 1: Check All Files</h2>
+        <p>Inspects TypeScript/JS, React, JSON, Android/Gradle, GitHub Actions Workflows, and dependencies for verifiable errors only.</p>
+        <button id="scan-btn" class="btn">Start Full Repository Scan</button>
+        <div class="progress-wrap"><div id="scan-bar" class="progress-bar"></div></div>
+        <p id="scan-status">Ready to scan selected repository.</p>
+      </div>
+      <div id="scan-report-card" class="card" style="display:none;">
+        <h2>Complete Scan &amp; Workflow Report</h2>
+        <div class="row"><span>Files Scanned</span><strong id="rep-files">0</strong></div>
+        <div class="row"><span>Errors Detected</span><strong id="rep-errors">0</strong></div>
+        <div class="row"><span>Confirmed Errors</span><strong id="rep-confirmed">0</strong></div>
+        <div class="row"><span>Manual Review Needed</span><strong id="rep-manual">0</strong></div>
+        <hr style="border:none;border-top:1px solid #e2e8f0;"/>
+        <div class="row"><span>CI Workflow Triggers</span><strong>Valid</strong></div>
+        <div class="row"><span>Java &amp; Gradle</span><strong>JDK 17 • 8.10.2</strong></div>
+        <div class="row"><span>APK/AAB Commands</span><strong>Verified</strong></div>
+        <button class="btn" data-goto="SelectMistakes">Proceed to Tool 2: Select Mistakes</button>
+      </div>
+    </section>
+
+    <section id="screen-SelectMistakes" class="screen" data-screen="SelectMistakes">
+      <div class="card">
+        <h2>Tool 2: Select Mistakes</h2>
+        <p>No files are auto-selected. Choose specific errors to correct.</p>
+        <div class="grid2">
+          <button id="select-all-btn" class="btn outline">Select All</button>
+          <button id="deselect-all-btn" class="btn outline">Deselect All</button>
+        </div>
+        <div id="file-chips" class="chips"></div>
+        <div id="cat-chips" class="chips"></div>
+      </div>
+      <div id="mistakes-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <button id="go-fix-btn" class="btn" style="display:none;" data-goto="CorrectUpdate">Review Selected in Tool 3</button>
+    </section>
+
+    <section id="screen-CorrectUpdate" class="screen" data-screen="CorrectUpdate">
+      <div class="card">
+        <h2>Tool 3: Correct &amp; Update</h2>
+        <p>Mandatory safety: Backup snapshot required • Package ID &amp; signing locked • Separate branch • No force-push.</p>
+        <button id="backup-btn" class="btn outline">1. Create Recoverable Backup Snapshot</button>
+        <label style="font-size:11px;font-weight:600;">Target Fix Branch</label>
+        <input id="branch-input" type="text" value="fix/audit-corrections-01" />
+      </div>
+      <div id="diff-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div class="card">
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;">
+          <input id="approve-chk" type="checkbox" />
+          <span>I explicitly approve applying only the selected fixes and pushing to the target branch.</span>
+        </label>
+        <button id="apply-btn" class="btn" disabled>2. Apply, Re-scan, Commit &amp; Push</button>
+        <p id="rescan-msg" style="display:none;color:#14532d;font-weight:600;"></p>
+      </div>
+      <div id="unresolved-card" class="card err" style="display:none;"></div>
+      <div id="gh-update-card" class="card ok" style="display:none;"></div>
+    </section>
+
+    <section id="screen-VerifyConfirm" class="screen" data-screen="VerifyConfirm">
+      <div class="card">
+        <h2>APK / AAB Build Readiness Check</h2>
+        <p>Verifies Android project, Gradle wrapper, SDK/JDK, dependencies, App ID, signing secrets, and CI workflow.</p>
+        <button class="btn outline" data-goto="SecretsManager">Configure GitHub Signing Secrets &amp; Base64</button>
+        <button id="readiness-btn" class="btn">Run 9-Point Build Readiness Check</button>
+        <div id="readiness-box" style="display:none;flex-direction:column;gap:4px;"></div>
+      </div>
+      <div class="card">
+        <h2>GitHub Actions APK / AAB Build</h2>
+        <div id="build-type-chips" class="chips"></div>
+        <div class="grid2">
+          <button id="ci-build-btn" class="btn" disabled>Trigger CI Build</button>
+          <button id="ci-fail-btn" class="btn outline" disabled>Test Fail Loop</button>
+        </div>
+        <div class="progress-wrap"><div id="ci-bar" class="progress-bar"></div></div>
+        <p id="ci-status">Waiting for pushed corrections.</p>
+      </div>
+      <div id="ai-loop-card" class="card err" style="display:none;"></div>
+      <div class="card">
+        <h2>Tool 4: Verify &amp; Confirm</h2>
+        <p>Final SUCCESS requires all approved fixes applied, GitHub files verified, CI build succeeded, and artifact confirmed.</p>
+        <div class="grid2">
+          <button id="verify-full-btn" class="btn" disabled>Run Final Verification</button>
+          <button id="verify-partial-btn" class="btn outline" disabled>Test Partial</button>
+        </div>
+      </div>
+      <div id="verify-result-card" class="card" style="display:none;"></div>
+    </section>
+
+    <section id="screen-SecretsManager" class="screen" data-screen="SecretsManager">
+      <div class="card">
+        <h2>GitHub Signing Secrets &amp; Base64 Manager</h2>
+        <p>Privacy: Plaintext passwords, private keys, and Base64 keystore data are processed server-side only, encrypted via GitHub Public Key API, and never logged or stored in localStorage.</p>
+        <button id="sec-inspect-btn" class="btn">1. Inspect Workflow &amp; Required Secrets</button>
+      </div>
+      <div id="sec-report-card" class="card" style="display:none;"></div>
+      <div id="sec-config-card" class="card" style="display:none;">
+        <h2>2. Authorize Keystore &amp; Backend Base64 Upload</h2>
+        <button id="sec-keystore-btn" class="btn outline">Select Authorized Release Keystore (.jks)</button>
+        <input id="sec-store-pass" type="password" placeholder="Keystore Password (masked, backend-only)" />
+        <input id="sec-alias" type="password" placeholder="Key Alias (masked, backend-only)" />
+        <input id="sec-key-pass" type="password" placeholder="Key Password (masked, backend-only)" />
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;">
+          <input id="sec-approve-chk" type="checkbox" />
+          <span>I authorize configuring ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD on the target repository.</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;">
+          <input id="sec-overwrite-chk" type="checkbox" />
+          <span>Allow replacing existing release-signing secrets (optional).</span>
+        </label>
+        <button id="sec-upload-btn" class="btn" disabled>Generate Base64 &amp; Configure GitHub Secrets</button>
+        <div id="sec-receipt" class="code-new" style="display:none;"></div>
+      </div>
+      <div id="sec-wf-card" class="card" style="display:none;"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" data-nav="Dashboard">Home</button>
+    <button data-nav="CheckFiles">Scan</button>
+    <button data-nav="SelectMistakes">Select</button>
+    <button data-nav="CorrectUpdate">Fix</button>
+    <button data-nav="VerifyConfirm">Verify</button>
+  </nav>
+
+  <script>
+    (function() {
+      var state = {
+        connected: true,
+        repos: [
+          { id: 'r1', name: 'personal/correct-mistake-android', branch: 'main', stack: 'Kotlin • Jetpack Compose • Gradle', files: 42 },
+          { id: 'r2', name: 'personal/audit-dashboard-web', branch: 'main', stack: 'TypeScript • React • Vite', files: 68 },
+          { id: 'r3', name: 'personal/mobile-capacitor-app', branch: 'develop', stack: 'TypeScript • Capacitor • Android', files: 94 }
+        ],
+        selectedRepoId: 'r1',
+        scanned: false,
+        fileFilter: 'All Files',
+        catFilter: 'All',
+        backupId: null,
+        approved: false,
+        applied: false,
+        commitId: null,
+        mergedToMain: false,
+        buildType: 'Signed Release APK',
+        ciSuccess: false,
+        artifactName: null,
+        aiLoopAttempt: 0,
+        maxAiLoop: 3,
+        secretsInspected: false,
+        keystoreFile: null,
+        signingReady: false,
+        wfPatched: false,
+        secrets: [],
+        mistakes: [],
+        unresolved: [],
+        history: [
+          { repo: 'personal/audit-dashboard-web', branch: 'fix/ts-types', files: 68, fixed: '3/3', status: 'SUCCESS' }
+        ]
+      };
+
+      function sampleMistakes() {
+        return [
+          { id: 'ERR-001', file: 'githubClient.ts', path: 'src/api/githubClient.ts:42', cat: 'Type', sev: 'High', desc: 'Missing return type annotation causing TS7006 implicit any.', fix: 'Add explicit Promise<RepoSummary[]> return type.', manual: false, oldCode: 'export async function fetchRepos(sessionId) {', newCode: 'export async function fetchRepos(sessionId: string): Promise<RepoSummary[]> {', selected: false, fixed: false },
+          { id: 'ERR-002', file: 'build.gradle.kts', path: 'app/build.gradle.kts:58', cat: 'Build', sev: 'Critical', desc: 'Unresolved dependency reference not declared in libs.versions.toml.', fix: 'Align with existing Compose dependency.', manual: false, oldCode: 'implementation(libs.androidx.navigation.compose)', newCode: 'implementation(libs.androidx.activity.compose)', selected: false, fixed: false },
+          { id: 'ERR-003', file: 'android-build.yml', path: '.github/workflows/android-build.yml:29', cat: 'Workflow', sev: 'Medium', desc: 'Cache key references missing lockfile.', fix: 'Use gradle-wrapper.properties hash.', manual: true, oldCode: 'key: gradle-${{ hashFiles("missing.lock") }}', newCode: 'key: gradle-${{ hashFiles("**/gradle-wrapper.properties") }}', selected: false, fixed: false },
+          { id: 'ERR-004', file: 'tsconfig.json', path: 'tsconfig.json:11', cat: 'Config', sev: 'High', desc: 'Invalid jsx compilerOptions value for React 18 web build.', fix: 'Set jsx to react-jsx.', manual: false, oldCode: '"jsx": "react-native"', newCode: '"jsx": "react-jsx"', selected: false, fixed: false }
+        ];
+      }
+
+      function activeRepo() {
+        return state.repos.find(function(r) { return r.id === state.selectedRepoId; }) || state.repos[0];
+      }
+
+      function showScreen(name) {
+        document.querySelectorAll('.screen').forEach(function(el) {
+          el.classList.toggle('active', el.getAttribute('data-screen') === name);
+        });
+        document.querySelectorAll('nav button').forEach(function(btn) {
+          var navTarget = btn.getAttribute('data-nav');
+          var isActive = navTarget === name || (name === 'SecretsManager' && navTarget === 'VerifyConfirm');
+          btn.classList.toggle('active', isActive);
+        });
+        document.getElementById('screen-label').textContent = name;
+        window.parent.postMessage({ type: 'utopian_screen_change', screen: name }, '*');
+      }
+
+      function renderRepos() {
+        var box = document.getElementById('repo-list');
+        box.textContent = '';
+        var cur = activeRepo();
+        document.getElementById('hdr-repo').textContent = cur.name + ' (' + cur.branch + ')';
+        state.repos.forEach(function(r) {
+          var div = document.createElement('div');
+          div.className = 'repo-item' + (r.id === state.selectedRepoId ? ' active' : '');
+          var title = document.createElement('div');
+          title.style.fontWeight = '700'; title.style.fontSize = '12px'; title.textContent = r.name;
+          var meta = document.createElement('div');
+          meta.style.fontSize = '11px'; meta.style.color = '#64748b';
+          meta.textContent = 'Branch: ' + r.branch + ' • ' + r.stack + ' • ' + r.files + ' files';
+          div.appendChild(title); div.appendChild(meta);
+          div.addEventListener('click', function() {
+            state.selectedRepoId = r.id; state.scanned = false; state.mistakes = [];
+            state.backupId = null; state.applied = false; state.unresolved = [];
+            state.ciSuccess = false; state.artifactName = null; state.aiLoopAttempt = 0;
+            state.secretsInspected = false; state.keystoreFile = null; state.signingReady = false; state.wfPatched = false;
+            document.getElementById('scan-report-card').style.display = 'none';
+            document.getElementById('sec-report-card').style.display = 'none';
+            document.getElementById('sec-config-card').style.display = 'none';
+            document.getElementById('sec-wf-card').style.display = 'none';
+            document.getElementById('scan-bar').style.width = '0%';
+            document.getElementById('scan-status').textContent = 'Ready to scan ' + r.name;
+            renderAll();
+          });
+          box.appendChild(div);
+        });
+      }
+
+      function renderHistory() {
+        var box = document.getElementById('history-list');
+        box.textContent = '';
+        state.history.forEach(function(h) {
+          var row = document.createElement('div'); row.className = 'row';
+          row.style.borderBottom = '1px solid #f1f5f9'; row.style.paddingBottom = '6px';
+          var left = document.createElement('div');
+          var t = document.createElement('div'); t.style.fontSize = '12px'; t.style.fontWeight = '600'; t.textContent = h.repo + ' (' + h.branch + ')';
+          var s = document.createElement('div'); s.style.fontSize = '11px'; s.style.color = '#64748b'; s.textContent = h.files + ' files • ' + h.fixed + ' fixed';
+          left.appendChild(t); left.appendChild(s);
+          var badge = document.createElement('span');
+          badge.className = 'badge' + (h.status === 'PARTIAL' ? ' amber' : (h.status === 'FAILED' ? ' red' : ''));
+          badge.textContent = h.status;
+          row.appendChild(left); row.appendChild(badge);
+          box.appendChild(row);
+        });
+      }
+
+      function renderMistakes() {
+        var fileBox = document.getElementById('file-chips');
+        var catBox = document.getElementById('cat-chips');
+        var listBox = document.getElementById('mistakes-list');
+        fileBox.textContent = ''; catBox.textContent = ''; listBox.textContent = '';
+
+        var files = ['All Files'];
+        state.mistakes.forEach(function(m) { if (files.indexOf(m.file) === -1) files.push(m.file); });
+        files.forEach(function(f) {
+          var b = document.createElement('button');
+          b.className = 'chip' + (state.fileFilter === f ? ' active' : '');
+          b.textContent = f;
+          b.addEventListener('click', function() { state.fileFilter = f; renderMistakes(); });
+          fileBox.appendChild(b);
+        });
+
+        ['All', 'Type', 'Build', 'Workflow', 'Config'].forEach(function(c) {
+          var b = document.createElement('button');
+          b.className = 'chip' + (state.catFilter === c ? ' active' : '');
+          b.textContent = c;
+          b.addEventListener('click', function() { state.catFilter = c; renderMistakes(); });
+          catBox.appendChild(b);
+        });
+
+        var filtered = state.mistakes.filter(function(m) {
+          return (state.fileFilter === 'All Files' || m.file === state.fileFilter) && (state.catFilter === 'All' || m.cat === state.catFilter);
+        });
+
+        if (filtered.length === 0) {
+          var empty = document.createElement('div'); empty.className = 'card';
+          var p = document.createElement('p'); p.textContent = state.scanned ? 'No mistakes match active filters.' : 'Run Tool 1 (Check All Files) first.';
+          empty.appendChild(p); listBox.appendChild(empty);
+        } else {
+          filtered.forEach(function(m) {
+            var card = document.createElement('div'); card.className = 'card';
+            var top = document.createElement('label'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'flex-start';
+            var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = m.selected;
+            chk.addEventListener('change', function() { m.selected = chk.checked; renderMistakes(); renderDiffs(); });
+            var info = document.createElement('div'); info.style.flex = '1';
+            var hdr = document.createElement('div'); hdr.className = 'row';
+            var idTxt = document.createElement('strong'); idTxt.style.fontSize = '12px'; idTxt.textContent = m.id + ' • ' + m.sev;
+            var catTxt = document.createElement('span'); catTxt.className = 'badge' + (m.sev === 'Critical' ? ' red' : ''); catTxt.textContent = m.cat;
+            hdr.appendChild(idTxt); hdr.appendChild(catTxt);
+            var path = document.createElement('div'); path.style.fontSize = '11px'; path.style.fontWeight = '600'; path.textContent = m.path;
+            var desc = document.createElement('p'); desc.textContent = m.desc + ' Suggested: ' + m.fix;
+            info.appendChild(hdr); info.appendChild(path); info.appendChild(desc);
+            top.appendChild(chk); top.appendChild(info); card.appendChild(top); listBox.appendChild(card);
+          });
+        }
+        document.getElementById('go-fix-btn').style.display = state.mistakes.some(function(m) { return m.selected; }) ? 'block' : 'none';
+      }
+
+      function renderDiffs() {
+        var box = document.getElementById('diff-list'); box.textContent = '';
+        var sel = state.mistakes.filter(function(m) { return m.selected; });
+        sel.forEach(function(m) {
+          var card = document.createElement('div'); card.className = 'card';
+          var t = document.createElement('strong'); t.style.fontSize = '12px'; t.textContent = m.id + ' • ' + m.path;
+          var oldD = document.createElement('div'); oldD.className = 'code-old'; oldD.textContent = '- ' + m.oldCode;
+          var newD = document.createElement('div'); newD.className = 'code-new'; newD.textContent = '+ ' + m.newCode;
+          card.appendChild(t); card.appendChild(oldD); card.appendChild(newD); box.appendChild(card);
+        });
+        document.getElementById('apply-btn').disabled = !(sel.length > 0 && state.backupId && state.approved && !state.applied);
+      }
+
+      function renderBuildTypes() {
+        var box = document.getElementById('build-type-chips'); box.textContent = '';
+        ['Debug APK', 'Release APK', 'Signed Release APK', 'Android AAB'].forEach(function(t) {
+          var b = document.createElement('button');
+          b.className = 'chip' + (state.buildType === t ? ' active' : '');
+          b.textContent = t;
+          b.addEventListener('click', function() { state.buildType = t; renderBuildTypes(); });
+          box.appendChild(b);
+        });
+      }
+
+      function renderSecretsReport() {
+        if (!state.secretsInspected) return;
+        var repCard = document.getElementById('sec-report-card'); repCard.textContent = ''; repCard.style.display = 'flex';
+        var hdr = document.createElement('div'); hdr.className = 'row';
+        var h = document.createElement('h2'); h.textContent = 'Secret Configuration Report';
+        var b = document.createElement('span'); b.className = 'badge' + (state.signingReady ? '' : ' amber'); b.textContent = state.signingReady ? 'SIGNING READY' : 'ACTION NEEDED';
+        hdr.appendChild(h); hdr.appendChild(b); repCard.appendChild(hdr);
+        state.secrets.forEach(function(s) {
+          var r = document.createElement('div'); r.className = 'row';
+          var n = document.createElement('span'); n.style.fontFamily = 'monospace'; n.style.fontSize = '11px'; n.style.fontWeight = '700'; n.textContent = s.name;
+          var st = document.createElement('span'); st.className = 'badge' + (s.status === 'CONFIGURED' ? '' : ' amber'); st.textContent = s.status;
+          r.appendChild(n); r.appendChild(st); repCard.appendChild(r);
+        });
+        document.getElementById('sec-config-card').style.display = 'flex';
+        var wfCard = document.getElementById('sec-wf-card'); wfCard.textContent = ''; wfCard.style.display = 'flex';
+        var wh = document.createElement('h2'); wh.textContent = '3. Workflow Signing Security Audit'; wfCard.appendChild(wh);
+        [
+          [state.wfPatched, 'Decodes Base64 keystore only in temp runner'],
+          [state.wfPatched, 'Deletes temporary signing files after build'],
+          [true, 'Never prints secret values'],
+          [true, 'Does not upload keystore as artifact']
+        ].forEach(function(item) {
+          var p = document.createElement('p'); p.textContent = (item[0] ? '✓ ' : '✗ ') + item[1]; wfCard.appendChild(p);
+        });
+        if (!state.wfPatched) {
+          var pb = document.createElement('button'); pb.className = 'btn'; pb.textContent = 'Approve & Apply Minimal Workflow Signing Patch';
+          pb.addEventListener('click', function() {
+            state.wfPatched = true;
+            state.signingReady = state.secrets.every(function(s) { return s.status === 'CONFIGURED'; });
+            renderSecretsReport();
+          });
+          wfCard.appendChild(pb);
+        }
+        var back = document.createElement('button'); back.className = 'btn outline'; back.textContent = 'Return to Verify & Build Readiness';
+        back.addEventListener('click', function() { showScreen('VerifyConfirm'); });
+        wfCard.appendChild(back);
+      }
+
+      function updateSecretUploadBtn() {
+        var ok = state.keystoreFile && document.getElementById('sec-store-pass').value.trim() && document.getElementById('sec-alias').value.trim() && document.getElementById('sec-key-pass').value.trim() && document.getElementById('sec-approve-chk').checked;
+        document.getElementById('sec-upload-btn').disabled = !ok;
+      }
+
+      function renderAll() {
+        renderRepos();
+        renderHistory();
+        renderMistakes();
+        renderDiffs();
+        renderBuildTypes();
+        renderSecretsReport();
+        document.getElementById('ci-build-btn').disabled = !state.applied;
+        document.getElementById('ci-fail-btn').disabled = !state.applied || state.aiLoopAttempt >= state.maxAiLoop;
+        document.getElementById('verify-full-btn').disabled = !state.applied;
+        document.getElementById('verify-partial-btn').disabled = !state.applied;
+      }
+
+      document.getElementById('gh-toggle-btn').addEventListener('click', function() {
+        state.connected = !state.connected;
+        var b = document.getElementById('gh-badge'); var d = document.getElementById('gh-desc'); var btn = document.getElementById('gh-toggle-btn');
+        if (state.connected) {
+          b.textContent = 'Connected'; b.className = 'badge'; d.textContent = 'Secure Backend OAuth Active (Token stored server-side only).';
+          btn.textContent = 'Disconnect GitHub'; btn.className = 'btn danger';
+        } else {
+          b.textContent = 'Disconnected'; b.className = 'badge red'; d.textContent = 'No active GitHub session.';
+          btn.textContent = 'Connect GitHub via Backend OAuth'; btn.className = 'btn';
+        }
+        document.getElementById('scan-btn').disabled = !state.connected;
+      });
+
+      document.getElementById('scan-btn').addEventListener('click', function() {
+        if (!state.connected) return;
+        var bar = document.getElementById('scan-bar'); var st = document.getElementById('scan-status'); var step = 0;
+        var timer = setInterval(function() {
+          step += 20; bar.style.width = step + '%'; st.textContent = 'Inspecting repository & CI workflows (' + step + '%)...';
+          if (step >= 100) {
+            clearInterval(timer); state.scanned = true; state.mistakes = sampleMistakes();
+            var repo = activeRepo(); st.textContent = 'Scan complete: ' + repo.files + ' files inspected.';
+            document.getElementById('rep-files').textContent = String(repo.files);
+            document.getElementById('rep-errors').textContent = String(state.mistakes.length);
+            document.getElementById('rep-confirmed').textContent = String(state.mistakes.filter(function(m) { return !m.manual; }).length);
+            document.getElementById('rep-manual').textContent = String(state.mistakes.filter(function(m) { return m.manual; }).length);
+            document.getElementById('scan-report-card').style.display = 'flex';
+            renderAll();
+          }
+        }, 100);
+      });
+
+      document.getElementById('sec-inspect-btn').addEventListener('click', function() {
+        state.secretsInspected = true;
+        state.secrets = [
+          { name: 'ANDROID_KEYSTORE_BASE64', status: 'MISSING', existing: false },
+          { name: 'ANDROID_KEYSTORE_PASSWORD', status: 'CONFIGURED', existing: true },
+          { name: 'ANDROID_KEY_ALIAS', status: 'MISSING', existing: false },
+          { name: 'ANDROID_KEY_PASSWORD', status: 'MISSING', existing: false }
+        ];
+        renderSecretsReport();
+      });
+
+      document.getElementById('sec-keystore-btn').addEventListener('click', function() {
+        state.keystoreFile = 'release-upload-keystore.jks';
+        this.textContent = 'Selected Keystore: ' + state.keystoreFile;
+        updateSecretUploadBtn();
+      });
+      ['sec-store-pass', 'sec-alias', 'sec-key-pass', 'sec-approve-chk'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', updateSecretUploadBtn);
+        document.getElementById(id).addEventListener('change', updateSecretUploadBtn);
+      });
+      document.getElementById('sec-upload-btn').addEventListener('click', function() {
+        var overwrite = document.getElementById('sec-overwrite-chk').checked;
+        state.secrets.forEach(function(s) {
+          if (!s.existing || overwrite) s.status = 'CONFIGURED';
+        });
+        document.getElementById('sec-store-pass').value = '';
+        document.getElementById('sec-alias').value = '';
+        document.getElementById('sec-key-pass').value = '';
+        state.signingReady = state.secrets.every(function(s) { return s.status === 'CONFIGURED'; }) && state.wfPatched;
+        var rec = document.getElementById('sec-receipt'); rec.style.display = 'block';
+        rec.textContent = 'Backup Receipt (' + activeRepo().name + '): 4/4 secrets encrypted & verified via GitHub API. Plaintext values are not retrievable from GitHub.';
+        updateSecretUploadBtn();
+        renderSecretsReport();
+      });
+
+      document.getElementById('select-all-btn').addEventListener('click', function() { state.mistakes.forEach(function(m) { m.selected = true; }); renderAll(); });
+      document.getElementById('deselect-all-btn').addEventListener('click', function() { state.mistakes.forEach(function(m) { m.selected = false; }); renderAll(); });
+      document.getElementById('backup-btn').addEventListener('click', function() {
+        state.backupId = 'SNAP-' + Math.floor(1000 + Math.random() * 9000);
+        this.textContent = 'Backup Snapshot Ready (' + state.backupId + ')'; renderDiffs();
+      });
+      document.getElementById('approve-chk').addEventListener('change', function() { state.approved = this.checked; renderDiffs(); });
+
+      document.getElementById('apply-btn').addEventListener('click', function() {
+        var unresolved = [];
+        state.mistakes.forEach(function(m) {
+          if (m.selected && m.manual) {
+            m.fixed = false;
+            unresolved.push({ id: m.id, path: m.path, reason: 'Uncertain workflow item requires manual review.', action: 'Verify cache key manually.' });
+          } else if (m.selected) {
+            m.fixed = true;
+          }
+        });
+        state.unresolved = unresolved;
+        state.applied = state.mistakes.some(function(m) { return m.fixed; });
+        state.commitId = state.applied ? 'c7d3e9a' : null;
+        var msg = document.getElementById('rescan-msg'); msg.style.display = 'block';
+        msg.textContent = 'Re-scanned corrected files & validated. ' + unresolved.length + ' unresolved item(s) reported.';
+
+        var unresCard = document.getElementById('unresolved-card'); unresCard.textContent = '';
+        if (unresolved.length > 0) {
+          unresCard.style.display = 'flex';
+          var uh = document.createElement('h2'); uh.style.color = '#dc2626'; uh.textContent = 'Unresolved Errors (Not Marked Fixed)'; unresCard.appendChild(uh);
+          unresolved.forEach(function(u) {
+            var p = document.createElement('p'); p.textContent = u.id + ' (' + u.path + '): ' + u.reason + ' Action: ' + u.action;
+            unresCard.appendChild(p);
+          });
+        } else { unresCard.style.display = 'none'; }
+
+        var ghCard = document.getElementById('gh-update-card'); ghCard.textContent = '';
+        if (state.applied) {
+          ghCard.style.display = 'flex';
+          var branch = document.getElementById('branch-input').value || 'fix/audit-corrections-01';
+          var ghTitle = document.createElement('h2'); ghTitle.textContent = 'GitHub Update Verification Report'; ghCard.appendChild(ghTitle);
+          var ghMeta = document.createElement('p'); ghMeta.textContent = 'Branch: ' + branch + ' • Remote Commit: ' + state.commitId; ghCard.appendChild(ghMeta);
+          state.mistakes.filter(function(m) { return m.fixed; }).forEach(function(m) {
+            var fp = document.createElement('p'); fp.style.color = '#14532d'; fp.textContent = '✓ Verified remote file matches approved fix: ' + m.path;
+            ghCard.appendChild(fp);
+          });
+          var mLbl = document.createElement('label'); mLbl.style.display = 'flex'; mLbl.style.gap = '8px'; mLbl.style.fontSize = '12px';
+          var mChk = document.createElement('input'); mChk.type = 'checkbox'; mChk.disabled = unresolved.length > 0;
+          var mTxt = document.createElement('span'); mTxt.textContent = 'Explicitly confirm merging ' + branch + ' into main';
+          mLbl.appendChild(mChk); mLbl.appendChild(mTxt); ghCard.appendChild(mLbl);
+          var mBtn = document.createElement('button'); mBtn.className = 'btn outline'; mBtn.disabled = true; mBtn.textContent = 'Merge Approved Branch into main';
+          mChk.addEventListener('change', function() { mBtn.disabled = !mChk.checked; });
+          mBtn.addEventListener('click', function() { state.mergedToMain = true; mBtn.textContent = 'Merged to main'; mBtn.disabled = true; });
+          ghCard.appendChild(mBtn);
+          var goV = document.createElement('button'); goV.className = 'btn'; goV.textContent = 'Proceed to Tool 4: Verify & Build';
+          goV.addEventListener('click', function() { showScreen('VerifyConfirm'); });
+          ghCard.appendChild(goV);
+        }
+        renderAll();
+      });
+
+      document.getElementById('readiness-btn').addEventListener('click', function() {
+        var box = document.getElementById('readiness-box'); box.textContent = ''; box.style.display = 'flex';
+        var hasBuildErr = state.mistakes.some(function(m) { return m.cat === 'Build' && !m.fixed; });
+        var hasWfErr = state.mistakes.some(function(m) { return m.cat === 'Workflow' && !m.fixed; });
+        var reqSigned = state.buildType === 'Signed Release APK' || state.buildType === 'Android AAB';
+        var signingOk = !reqSigned || state.signingReady;
+        var status = (hasBuildErr || !signingOk) ? 'NOT READY' : (hasWfErr || state.unresolved.length > 0 ? 'PARTIAL' : 'READY');
+        var stP = document.createElement('strong'); stP.style.fontSize = '12px';
+        stP.style.color = status === 'READY' ? '#14532d' : (status === 'PARTIAL' ? '#d97706' : '#dc2626');
+        stP.textContent = 'Result: ' + status;
+        box.appendChild(stP);
+        [
+          ['1. Android project structure', true], ['2. Gradle wrapper (8.10.2)', true], ['3. Android SDK (35)', true],
+          ['4. Java 17 & Gradle compat', true], ['5. Dependencies resolved', !hasBuildErr], ['6. Build config valid', !hasBuildErr],
+          ['7. App ID preserved', true], ['8. Signing secrets & workflow', signingOk], ['9. GitHub Actions workflow', !hasWfErr]
+        ].forEach(function(item) {
+          var r = document.createElement('p'); r.textContent = (item[1] ? '✓ ' : '✗ ') + item[0];
+          r.style.color = item[1] ? '#0f172a' : '#dc2626'; box.appendChild(r);
+        });
+      });
+
+      function runCiBuild(simFail) {
+        var bar = document.getElementById('ci-bar'); var st = document.getElementById('ci-status'); var step = 0;
+        var timer = setInterval(function() {
+          step += 25; bar.style.width = step + '%'; st.textContent = 'Running ' + state.buildType + ' (' + step + '%)...';
+          if (step >= 100) {
+            clearInterval(timer);
+            var aiCard = document.getElementById('ai-loop-card'); aiCard.textContent = '';
+            if (simFail && state.aiLoopAttempt < state.maxAiLoop) {
+              state.aiLoopAttempt += 1; state.ciSuccess = false; state.artifactName = null;
+              st.textContent = 'CI Failed at ' + state.buildType + ' (Attempt ' + state.aiLoopAttempt + '/' + state.maxAiLoop + ')';
+              aiCard.style.display = 'flex';
+              var h = document.createElement('h2'); h.style.color = '#dc2626'; h.textContent = 'Build Failure -> AI Correction Loop (' + state.aiLoopAttempt + '/' + state.maxAiLoop + ')'; aiCard.appendChild(h);
+              var log = document.createElement('div'); log.className = 'code-old'; log.textContent = 'MainActivity.kt:42: Missing contentDescription on Icon'; aiCard.appendChild(log);
+              var fix = document.createElement('div'); fix.className = 'code-new'; fix.textContent = '+ Icon(Icons.Default.Build, contentDescription = "Fix")'; aiCard.appendChild(fix);
+              var lbl = document.createElement('label'); lbl.style.display = 'flex'; lbl.style.gap = '8px'; lbl.style.fontSize = '12px';
+              var chk = document.createElement('input'); chk.type = 'checkbox';
+              var txt = document.createElement('span'); txt.textContent = 'Approve AI fix, push & rebuild';
+              lbl.appendChild(chk); lbl.appendChild(txt); aiCard.appendChild(lbl);
+              var btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = true; btn.textContent = 'Apply AI Fix, Push & Rebuild';
+              chk.addEventListener('change', function() { btn.disabled = !chk.checked; });
+              btn.addEventListener('click', function() { aiCard.style.display = 'none'; state.commitId = 'd8e4f1b'; runCiBuild(false); });
+              aiCard.appendChild(btn);
+            } else {
+              aiCard.style.display = 'none'; state.ciSuccess = true;
+              state.artifactName = 'correct-mistake-' + state.buildType.toLowerCase().replace(/ /g, '-') + (state.buildType === 'Android AAB' ? '.aab' : '.apk');
+              st.textContent = 'SUCCESS • Artifact Ready: ' + state.artifactName;
+            }
+            renderAll();
+          }
+        }, 100);
+      }
+
+      document.getElementById('ci-build-btn').addEventListener('click', function() { runCiBuild(false); });
+      document.getElementById('ci-fail-btn').addEventListener('click', function() { runCiBuild(true); });
+
+      function runVerify(isPartial) {
+        var card = document.getElementById('verify-result-card'); card.textContent = ''; card.style.display = 'flex';
+        var repo = activeRepo(); var branch = document.getElementById('branch-input').value || 'fix/audit-corrections-01';
+        var fixedCount = state.mistakes.filter(function(m) { return m.fixed; }).length;
+        var reqSigned = state.buildType === 'Signed Release APK' || state.buildType === 'Android AAB';
+        var signingOk = !reqSigned || state.signingReady;
+        var status = isPartial || state.unresolved.length > 0 || !state.ciSuccess || !signingOk ? 'PARTIAL' : 'SUCCESS';
+        var h = document.createElement('h2'); h.textContent = 'Verification Status: ' + status;
+        h.style.color = status === 'SUCCESS' ? '#14532d' : '#d97706'; card.appendChild(h);
+        [
+          ['Total Files Scanned', String(repo.files)],
+          ['Errors Corrected', fixedCount + '/' + state.mistakes.length],
+          ['Unresolved Errors', String(state.unresolved.length)],
+          ['Commit ID', state.commitId || 'c7d3e9a'],
+          ['GitHub Push Status', 'Verified on origin/' + branch],
+          ['Signing Verified', signingOk ? 'Yes' : 'Pending Secrets'],
+          ['CI Artifact', state.artifactName || 'Not yet built']
+        ].forEach(function(pair) {
+          var r = document.createElement('div'); r.className = 'row';
+          var l = document.createElement('span'); l.style.fontSize = '12px'; l.style.color = '#475569'; l.textContent = pair[0];
+          var v = document.createElement('strong'); v.style.fontSize = '12px'; v.textContent = pair[1];
+          r.appendChild(l); r.appendChild(v); card.appendChild(r);
+        });
+        state.history.unshift({ repo: repo.name, branch: branch, files: repo.files, fixed: fixedCount + '/' + state.mistakes.length, status: status });
+        renderHistory();
+      }
+
+      document.getElementById('verify-full-btn').addEventListener('click', function() { runVerify(false); });
+      document.getElementById('verify-partial-btn').addEventListener('click', function() { runVerify(true); });
+      document.querySelectorAll('nav button').forEach(function(btn) { btn.addEventListener('click', function() { showScreen(btn.getAttribute('data-nav')); }); });
+      document.querySelectorAll('[data-goto]').forEach(function(btn) { btn.addEventListener('click', function() { showScreen(btn.getAttribute('data-goto')); }); });
+      window.addEventListener('message', function(ev) { if (ev.data && ev.data.type === 'utopian_navigate' && ev.data.screen) { showScreen(ev.data.screen); } });
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
