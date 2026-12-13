@@ -1,46 +1,68 @@
-name: Correct Mistake - Debug APK Build
+name: Android CI Build (APK & AAB)
 
 on:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  android-debug:
-    name: Build Debug APK
+  android-build:
+    name: Build Correct mistake (com.utopian.correctmistake)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
-      - name: Run Android Debug Build
+      - name: Validate Gradle configuration & run unit tests
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Build Debug APK (no release signing required)
         run: gradle assembleDebug --no-daemon
 
-      - name: Verify Debug APK
+      - name: Prepare temporary release signing keystore if secrets are configured
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -f app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          echo "$KEYSTORE_B64" | base64 -d > app/release-ci.jks
+          printf "storeFile=release-ci.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$KEYSTORE_PASS" "$KEY_ALIAS_VAL" "$KEY_PASS" > keystore.properties
 
-      - name: Upload Debug APK
+      - name: Build Release APK & Android App Bundle (AAB)
+        run: |
+          gradle assembleRelease --no-daemon
+          gradle bundleRelease --no-daemon
+
+      - name: Clean up temporary release signing files
+        if: always()
+        run: rm -f app/release-ci.jks keystore.properties
+
+      - name: Upload APK Artifacts
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Correct-Mistake-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: android-apk-artifacts
+          path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
-          retention-days: 14
+
+      - name: Upload AAB Artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab-artifacts
+          path: app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error

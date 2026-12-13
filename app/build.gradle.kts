@@ -10,7 +10,7 @@ plugins {
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties()
 if (keystorePropsFile.exists()) {
-    keystoreProps.load(FileInputStream(keystorePropsFile))
+    FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
 }
 
 android {
@@ -26,9 +26,10 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropsFile.exists()) {
+        val storeFilePath = keystoreProps.getProperty("storeFile")
+        if (keystorePropsFile.exists() && !storeFilePath.isNullOrBlank()) {
             create("release") {
-                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storeFile = file(storeFilePath)
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
@@ -40,8 +41,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (keystorePropsFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
+            val releaseSigning = signingConfigs.findByName("release")
+            if (releaseSigning != null) {
+                signingConfig = releaseSigning
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

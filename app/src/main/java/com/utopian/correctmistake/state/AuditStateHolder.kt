@@ -648,8 +648,8 @@ class AuditStateHolder(private val scope: CoroutineScope) {
                 severity = Severity.MEDIUM,
                 suggestedFix = "Use hashFiles('**/gradle-wrapper.properties') for Gradle cache key.",
                 requiresManualReview = true,
-                oldCode = "key: gradle-${{ hashFiles('missing.lock') }}",
-                newCode = "key: gradle-${{ hashFiles('**/gradle-wrapper.properties') }}"
+                oldCode = "key: gradle-\${{ hashFiles('missing.lock') }}",
+                newCode = "key: gradle-\${{ hashFiles('**/gradle-wrapper.properties') }}"
             ),
             DetectedMistake(
                 id = "ERR-004",
